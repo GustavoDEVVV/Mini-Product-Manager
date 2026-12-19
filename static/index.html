@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniPM — Gerenciador de produtos</title>
+  <meta name="description" content="Cadastre produtos, acompanhe preço e estoque e atualize valores em segundos.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <a class="pular" href="#produtos">Pular para os produtos</a>
+
+  <header class="topo container" id="inicio">
+    <a class="logo" href="#inicio" aria-label="MiniPM, início">MiniPM</a>
+
+    <nav class="menu" aria-label="Principal">
+      <a href="#inicio">Início</a>
+      <a href="#produtos">Produtos</a>
+      <a href="#cadastrar">Cadastrar</a>
+      <a href="#passos">Como funciona</a>
+    </nav>
+
+    <div class="topo-acoes">
+      <span class="status" id="status" role="status">
+        <i aria-hidden="true"></i><span>Conectando…</span>
+      </span>
+      <a class="btn btn-contorno" href="#cadastrar">Novo produto</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero container">
+      <div class="hero-texto">
+        <h1>Controle seus produtos com <span class="destaque-verde">mais clareza</span></h1>
+        <p class="hero-sub">
+          Cadastre produtos, acompanhe preço e estoque e atualize valores em segundos, tudo em um só lugar.
+        </p>
+        <div class="hero-acoes">
+          <a class="btn btn-lima" href="#cadastrar">Cadastrar produto</a>
+          <a class="btn-circulo" href="#produtos">
+            <span class="icone-circulo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            </span>
+            Ver produtos
+          </a>
+        </div>
+      </div>
+
+      <div class="visual" aria-label="Resumo do catálogo">
+        <div class="anel" aria-hidden="true"></div>
+
+        <div class="mini-grafico">
+          <p>Preços</p>
+          <small>Últimos produtos</small>
+          <div class="barras" id="barras" aria-hidden="true"></div>
+        </div>
+
+        <article class="cartao cartao-a">
+          <p class="cartao-rotulo">Valor total em estoque</p>
+          <p class="cartao-valor" id="valor-total">R$ 0,00</p>
+          <div class="cartao-base">
+            <div><small>Produtos</small><strong id="qtd-produtos">0</strong></div>
+            <div><small>Itens</small><strong id="qtd-itens">0</strong></div>
+          </div>
+        </article>
+
+        <article class="cartao cartao-b">
+          <p class="cartao-marca">Catálogo</p>
+          <p class="cartao-valor" id="maior-preco">R$ 0,00</p>
+          <div class="cartao-base">
+            <div><small>Produto mais caro</small><strong id="maior-nome">—</strong></div>
+            <div><small>Preço médio</small><strong id="preco-medio">R$ 0,00</strong></div>
+          </div>
+        </article>
+
+        <div class="chip-vidro">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+          <span>Estoque baixo: <strong id="chip-baixo">0</strong></span>
+        </div>
+        <div class="bolinha-escura" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RESUMO ================= -->
+    <section class="resumo container" aria-labelledby="titulo-resumo">
+      <p class="resumo-titulo" id="titulo-resumo">Resumo do catálogo</p>
+      <dl class="resumo-grade">
+        <div><dd id="s-produtos">0</dd><dt>Produtos</dt></div>
+        <div><dd id="s-itens">0</dd><dt>Itens em estoque</dt></div>
+        <div><dd id="s-fisicos">0</dd><dt>Produtos físicos</dt></div>
+        <div><dd id="s-baixo">0</dd><dt>Com estoque baixo</dt></div>
+      </dl>
+    </section>
+
+    <!-- ================= LISTA ================= -->
+    <section class="lista container" id="produtos" aria-labelledby="titulo-produtos">
+      <div class="lista-topo">
+        <span class="pilula-escura">Produtos</span>
+        <p class="nota">Tudo que você cadastrou, atualizado na hora.</p>
+      </div>
+
+      <h2 id="titulo-produtos">
+        Veja seus <span class="destaque-verde">produtos</span>, ajuste o preço e mantenha o
+        <span class="destaque-azul">estoque em dia</span>, tudo em uma só plataforma.
+      </h2>
+
+      <div class="filtros" role="group" aria-label="Filtrar produtos">
+        <button type="button" class="filtro ativo" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="filtro" data-filtro="comum" aria-pressed="false">Comuns</button>
+        <button type="button" class="filtro" data-filtro="fisico" aria-pressed="false">Físicos</button>
+      </div>
+
+      <div class="grade-produtos" id="grade" aria-live="polite"></div>
+    </section>
+
+    <!-- ================= CADASTRO + PASSOS ================= -->
+    <section class="faixa" id="cadastrar" aria-labelledby="titulo-passos">
+      <div class="marca-dagua" aria-hidden="true">PRODUTOS</div>
+
+      <div class="faixa-grade container">
+        <form class="cartao-escuro" id="form-cadastro" novalidate>
+          <div class="escuro-topo">
+            <div class="segmentos" role="radiogroup" aria-label="Tipo de produto">
+              <label>
+                <input type="radio" name="tipo" value="comum" checked>
+                <span>Comum</span>
+              </label>
+              <label>
+                <input type="radio" name="tipo" value="fisico">
+                <span>Físico</span>
+              </label>
+            </div>
+            <span class="icone-escuro" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
+            </span>
+          </div>
+
+          <div class="escuro-total">
+            <p>Total em estoque deste produto</p>
+            <output id="total-previa" for="f-preco f-estoque">R$ 0,00</output>
+          </div>
+
+          <div class="campos">
+            <div class="campo campo-cheio">
+              <label for="f-nome">Nome do produto</label>
+              <input id="f-nome" name="nome" type="text" maxlength="80" autocomplete="off" placeholder="Ex.: Teclado mecânico" required>
+            </div>
+            <div class="campo">
+              <label for="f-preco">Preço (R$)</label>
+              <input id="f-preco" name="preco" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="250,00" required>
+            </div>
+            <div class="campo">
+              <label for="f-estoque">Quantidade em estoque</label>
+              <input id="f-estoque" name="estoque" type="number" min="0" step="1" inputmode="numeric" placeholder="10" required>
+            </div>
+            <div class="campo campo-cheio" id="campo-peso" hidden>
+              <label for="f-peso">Peso (kg)</label>
+              <input id="f-peso" name="peso" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="2,5">
+            </div>
+          </div>
+
+          <p class="form-erro" id="form-erro" role="alert"></p>
+
+          <div class="escuro-acoes">
+            <button type="reset" class="btn btn-fantasma" id="btn-limpar">Limpar</button>
+            <button type="submit" class="btn btn-lima" id="btn-cadastrar">
+              Cadastrar produto
+              <span class="mais" aria-hidden="true">+</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="passos" id="passos">
+          <h2 id="titulo-passos">Gerencie seus produtos em 3 passos</h2>
+          <ol>
+            <li>
+              <span class="icone-passo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              </span>
+              <p><strong>Cadastre.</strong> Informe nome, preço e estoque. Para produtos físicos, adicione também o peso.</p>
+            </li>
+            <li>
+              <span class="icone-passo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              </span>
+              <p><strong>Confira.</strong> Veja o produto na lista e acompanhe o resumo do catálogo no topo da página.</p>
+            </li>
+            <li>
+              <span class="icone-passo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4zM14 6l4 4"/></svg>
+              </span>
+              <p><strong>Atualize.</strong> Clique em “Atualizar” em qualquer produto para ajustar o preço ou o estoque.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape container">
+    <span class="logo">MiniPM</span>
+    <p>Mini Product Manager · Python (Flask) + JavaScript</p>
+  </footer>
+
+  <!-- ================= MODAL: ATUALIZAR ================= -->
+  <dialog class="modal" id="modal-edicao" aria-labelledby="modal-titulo">
+    <form id="form-edicao" method="dialog" novalidate>
+      <h3 id="modal-titulo">Atualizar produto</h3>
+      <p class="modal-nome" id="modal-nome"></p>
+
+      <div class="campos">
+        <div class="campo">
+          <label for="e-preco">Novo preço (R$)</label>
+          <input id="e-preco" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+        </div>
+        <div class="campo">
+          <label for="e-estoque">Estoque</label>
+          <input id="e-estoque" type="number" min="0" step="1" inputmode="numeric" required>
+        </div>
+      </div>
+
+      <p class="form-erro" id="edicao-erro" role="alert"></p>
+
+      <div class="escuro-acoes">
+        <button type="button" class="btn btn-fantasma" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-lima" id="btn-salvar">Salvar alterações</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><i aria-hidden="true"></i><span></span></div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
