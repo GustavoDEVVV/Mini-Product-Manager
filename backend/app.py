@@ -10,10 +10,7 @@ from flask import Flask, jsonify, request
 
 from produto import Produto, ProdutoFisico
 
-# A pasta public/ (index.html, style.css, script.js) é servida pela CDN da Vercel.
-# Localmente, o Flask também serve esses arquivos (veja a rota "/" no final).
 BASE_DIR = Path(__file__).resolve().parent
-PUBLIC_DIR = BASE_DIR / "public"
 
 app = Flask(__name__, static_folder=None)
 trava = threading.Lock()
@@ -232,31 +229,6 @@ def atualizar_produto(produto_id):
 
         salvar_itens(itens)
         return jsonify(serializar(item))
-
-
-# ------------------------------------------------------------------
-# Somente para rodar localmente (na Vercel, public/ é servida pela CDN)
-# ------------------------------------------------------------------
-@app.get("/")
-def pagina_inicial():
-    return app.response_class(
-        (PUBLIC_DIR / "index.html").read_text(encoding="utf-8"), mimetype="text/html"
-    )
-
-
-@app.get("/style.css")
-def css_local():
-    return app.response_class(
-        (PUBLIC_DIR / "style.css").read_text(encoding="utf-8"), mimetype="text/css"
-    )
-
-
-@app.get("/script.js")
-def js_local():
-    return app.response_class(
-        (PUBLIC_DIR / "script.js").read_text(encoding="utf-8"),
-        mimetype="text/javascript",
-    )
 
 
 if __name__ == "__main__":

@@ -1,8 +1,15 @@
 (() => {
   "use strict";
 
-  const API = "/api/produtos";
+  const CHAVE = "mini-product-manager:produtos";
   const ESTOQUE_BAIXO = 5;
+
+  const EXEMPLOS = [
+    { id: 1, tipo: "comum", nome: "Teclado mecânico", preco: 250, estoque: 10 },
+    { id: 2, tipo: "fisico", nome: "Notebook Pro", preco: 3500, estoque: 5, peso: 2.5 },
+    { id: 3, tipo: "comum", nome: "Mouse sem fio", preco: 89.9, estoque: 3 },
+    { id: 4, tipo: "fisico", nome: "Monitor 24 polegadas", preco: 899, estoque: 8, peso: 3.8 },
+  ];
 
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const inteiro = new Intl.NumberFormat("pt-BR");
@@ -21,31 +28,146 @@
   }
 
   const reduzirMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const copiar = (obj) => JSON.parse(JSON.stringify(obj));
 
-  /* ---------------- comunicação com a API ---------------- */
-  async function requisitar(url, opcoes = {}) {
-    let resposta;
-    try {
-      resposta = await fetch(url, {
-        headers: { "Content-Type": "application/json" },
-        ...opcoes,
-      });
-    } catch {
-      throw new Error("Sem conexão com o servidor. Confira se o app.py está rodando.");
-    }
+  /* =================================================================
+     Regras de validação (as mesmas do produto.py)
+     ================================================================= */
+  function numero(valor, inteiroObrigatorio, campo) {
+    const texto = String(valor ?? "").trim().replace(",", ".");
+    if (texto === "") throw new Error(`Informe o campo ${campo}.`);
 
-    let dados = null;
-    try {
-      dados = await resposta.json();
-    } catch {
-      /* resposta sem corpo JSON */
+    const formato = inteiroObrigatorio ? /^[+-]?\d+$/ : /^[+-]?(\d+\.?\d*|\.\d+)$/;
+    const n = Number(texto);
+    if (!formato.test(texto) || !Number.isFinite(n)) {
+      throw new Error(`Valor inválido no campo ${campo}.`);
     }
-
-    if (!resposta.ok) {
-      throw new Error((dados && dados.erro) || "Não foi possível concluir a ação.");
-    }
-    return dados;
+    return n;
   }
+
+  function validarNome(nome) {
+    const limpo = typeof nome === "string" ? nome.trim() : "";
+    if (!limpo) throw new Error("O nome do produto não pode ficar vazio.");
+    if (limpo.length > 80) throw new Error("O nome deve ter no máximo 80 caracteres.");
+    return limpo;
+  }
+
+  function validarPreco(preco) {
+    if (!(preco > 0)) throw new Error("O preço deve ser maior que zero.");
+    return preco;
+  }
+
+  function validarEstoque(estoque) {
+    if (estoque < 0) throw new Error("O estoque não pode ser negativo.");
+    return estoque;
+  }
+
+  function validarPeso(peso) {
+    if (!(peso > 0)) throw new Error("O peso deve ser maior que zero.");
+    return peso;
+  }
+
+  function registroValido(r) {
+    return (
+      r && typeof r === "object" &&
+      Number.isInteger(r.id) &&
+      typeof r.nome === "string" && r.nome.trim() !== "" &&
+      Number.isFinite(r.preco) && r.preco > 0 &&
+      Number.isInteger(r.estoque) && r.estoque >= 0 &&
+      (r.tipo === "comum" || (r.tipo === "fisico" && Number.isFinite(r.peso) && r.peso > 0))
+    );
+  }
+
+  /* =================================================================
+     Armazenamento no navegador (localStorage)
+     Se o navegador bloquear o localStorage, os dados ficam só em memória.
+     ================================================================= */
+  function localStorageDisponivel() {
+    try {
+      const teste = "__teste__";
+      window.localStorage.setItem(teste, teste);
+      window.localStorage.removeItem(teste);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const persistente = localStorageDisponivel();
+  let memoria = null; // usado só quando o localStorage está bloqueado
+
+  function lerLista() {
+    if (!persistente) {
+      if (memoria === null) memoria = copiar(EXEMPLOS);
+      return copiar(memoria);
+    }
+    try {
+      const bruto = window.localStorage.getItem(CHAVE);
+      if (bruto === null) {
+        // primeira visita: começa com alguns produtos de exemplo
+        gravarLista(EXEMPLOS);
+        return copiar(EXEMPLOS);
+      }
+      const lista = JSON.parse(bruto);
+      return Array.isArray(lista) ? lista.filter(registroValido) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function gravarLista(lista) {
+    if (!persistente) {
+      memoria = copiar(lista);
+      return;
+    }
+    try {
+      window.localStorage.setItem(CHAVE, JSON.stringify(lista));
+    } catch {
+      throw new Error("Não foi possível salvar no navegador. O armazenamento pode estar cheio.");
+    }
+  }
+
+  const proximoId = (lista) => lista.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+
+  const dados = {
+    listar: () => lerLista(),
+
+    cadastrar(entrada) {
+      const preco = validarPreco(numero(entrada.preco, false, "preço"));
+      const estoque = validarEstoque(numero(entrada.estoque, true, "estoque"));
+      const nome = validarNome(entrada.nome);
+
+      const lista = lerLista();
+      const produto = { id: proximoId(lista), tipo: "comum", nome, preco, estoque };
+      if (entrada.tipo === "fisico") {
+        produto.tipo = "fisico";
+        produto.peso = validarPeso(numero(entrada.peso, false, "peso"));
+      }
+
+      lista.push(produto);
+      gravarLista(lista);
+      return produto;
+    },
+
+    atualizar(id, entrada) {
+      const lista = lerLista();
+      const produto = lista.find((p) => p.id === id);
+      if (!produto) throw new Error("Produto não encontrado.");
+
+      // valida tudo antes de alterar, para não gravar nada pela metade
+      const preco = validarPreco(numero(entrada.preco, false, "preço"));
+      const estoque = validarEstoque(numero(entrada.estoque, true, "estoque"));
+      produto.preco = preco;
+      produto.estoque = estoque;
+
+      gravarLista(lista);
+      return produto;
+    },
+
+    restaurarExemplos() {
+      gravarLista(EXEMPLOS);
+    },
+  };
 
   /* ---------------- feedback ---------------- */
   let temporizadorToast;
@@ -58,11 +180,13 @@
     temporizadorToast = setTimeout(() => toast.classList.remove("visivel"), 3600);
   }
 
-  function definirStatus(online) {
+  function definirStatus() {
     const status = $("#status");
-    status.classList.toggle("on", online);
-    status.classList.toggle("off", !online);
-    $("span", status).textContent = online ? "API online" : "API offline";
+    status.classList.toggle("on", persistente);
+    status.classList.toggle("off", !persistente);
+    $("span", status).textContent = persistente
+      ? "Salvo neste navegador"
+      : "Dados não serão salvos";
   }
 
   /* ---------------- renderização ---------------- */
@@ -117,8 +241,9 @@
     const cartao = criar("article", `produto v${indice % 4}`);
     cartao.dataset.id = produto.id;
 
-    cartao.append(criar("span", "fantasma", produto.nome.charAt(0).toUpperCase()));
-    $(".fantasma", cartao).setAttribute("aria-hidden", "true");
+    const fantasma = criar("span", "fantasma", produto.nome.charAt(0).toUpperCase());
+    fantasma.setAttribute("aria-hidden", "true");
+    cartao.append(fantasma);
 
     const topo = criar("div");
     const etiquetas = criar("div", "etiquetas");
@@ -195,32 +320,24 @@
     setTimeout(() => cartao.classList.remove("novo"), 1800);
   }
 
-  /* ---------------- carregar (GET) ---------------- */
-  async function carregar() {
-    try {
-      estado.produtos = await requisitar(API);
-      definirStatus(true);
-    } catch (e) {
-      definirStatus(false);
-      mostrarToast(e.message, "erro");
-    }
-    renderizar();
+  /* ---------------- filtros ---------------- */
+  function definirFiltro(valor) {
+    estado.filtro = valor;
+    $$(".filtro").forEach((b) => {
+      const ativo = b.dataset.filtro === valor;
+      b.classList.toggle("ativo", ativo);
+      b.setAttribute("aria-pressed", String(ativo));
+    });
   }
 
-  /* ---------------- filtros ---------------- */
   $$(".filtro").forEach((botao) => {
     botao.addEventListener("click", () => {
-      estado.filtro = botao.dataset.filtro;
-      $$(".filtro").forEach((b) => {
-        const ativo = b === botao;
-        b.classList.toggle("ativo", ativo);
-        b.setAttribute("aria-pressed", String(ativo));
-      });
+      definirFiltro(botao.dataset.filtro);
       renderLista();
     });
   });
 
-  /* ---------------- cadastrar (POST) ---------------- */
+  /* ---------------- cadastrar ---------------- */
   const formCadastro = $("#form-cadastro");
   const campoPeso = $("#campo-peso");
   const inputPeso = $("#f-peso");
@@ -283,32 +400,27 @@
     });
   });
 
-  formCadastro.addEventListener("submit", async (evento) => {
+  formCadastro.addEventListener("submit", (evento) => {
     evento.preventDefault();
     limparErros(formCadastro, erroCadastro);
 
     const inputs = $$("input[type=text], input[type=number]", formCadastro);
     if (!validarCampos(inputs, erroCadastro)) return;
 
-    const corpo = {
+    const entrada = {
       tipo: tipoSelecionado(),
       nome: $("#f-nome").value,
       preco: $("#f-preco").value,
       estoque: $("#f-estoque").value,
     };
-    if (corpo.tipo === "fisico") corpo.peso = inputPeso.value;
+    if (entrada.tipo === "fisico") entrada.peso = inputPeso.value;
 
-    const botao = $("#btn-cadastrar");
-    botao.disabled = true;
     try {
-      const criado = await requisitar(API, { method: "POST", body: JSON.stringify(corpo) });
-      estado.produtos.push(criado);
-      definirStatus(true);
+      const criado = dados.cadastrar(entrada);
+      estado.produtos = dados.listar();
 
       // mostra o novo produto mesmo que o filtro atual o esconda
-      if (estado.filtro !== "todos" && estado.filtro !== criado.tipo) {
-        $('.filtro[data-filtro="todos"]').click();
-      }
+      if (estado.filtro !== "todos" && estado.filtro !== criado.tipo) definirFiltro("todos");
 
       formCadastro.reset();
       renderizar();
@@ -317,12 +429,10 @@
     } catch (e) {
       erroCadastro.textContent = e.message;
       mostrarToast(e.message, "erro");
-    } finally {
-      botao.disabled = false;
     }
   });
 
-  /* ---------------- atualizar (PATCH) ---------------- */
+  /* ---------------- atualizar ---------------- */
   const modal = $("#modal-edicao");
   const formEdicao = $("#form-edicao");
   const erroEdicao = $("#edicao-erro");
@@ -349,7 +459,7 @@
     if (e.target === modal) modal.close(); // clique no fundo escuro
   });
 
-  formEdicao.addEventListener("submit", async (evento) => {
+  formEdicao.addEventListener("submit", (evento) => {
     evento.preventDefault();
     limparErros(formEdicao, erroEdicao);
 
@@ -357,19 +467,12 @@
     if (!validarCampos(inputs, erroEdicao)) return;
 
     const id = estado.editando;
-    const botao = $("#btn-salvar");
-    botao.disabled = true;
     try {
-      const atualizado = await requisitar(`${API}/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          preco: $("#e-preco").value,
-          estoque: $("#e-estoque").value,
-        }),
+      dados.atualizar(id, {
+        preco: $("#e-preco").value,
+        estoque: $("#e-estoque").value,
       });
-
-      const posicao = estado.produtos.findIndex((p) => p.id === id);
-      if (posicao >= 0) estado.produtos[posicao] = atualizado;
+      estado.produtos = dados.listar();
 
       modal.close();
       renderizar();
@@ -377,13 +480,27 @@
       destacarCartao(id);
     } catch (e) {
       erroEdicao.textContent = e.message;
-    } finally {
-      botao.disabled = false;
+    }
+  });
+
+  /* ---------------- restaurar exemplos ---------------- */
+  $("#btn-restaurar").addEventListener("click", () => {
+    if (!window.confirm("Isso substitui os produtos atuais pelos exemplos. Continuar?")) return;
+    try {
+      dados.restaurarExemplos();
+      estado.produtos = dados.listar();
+      definirFiltro("todos");
+      renderizar();
+      mostrarToast("Exemplos restaurados.");
+    } catch (e) {
+      mostrarToast(e.message, "erro");
     }
   });
 
   /* ---------------- início ---------------- */
+  definirStatus();
+  estado.produtos = dados.listar();
   atualizarTipo();
   atualizarPrevia();
-  carregar();
+  renderizar();
 })();

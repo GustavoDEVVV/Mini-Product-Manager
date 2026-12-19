@@ -1,35 +1,44 @@
 # Mini Product Manager
 
-API em Flask + frontend em HTML/CSS/JS para cadastrar, listar e atualizar produtos.
+Site para cadastrar, listar e atualizar produtos. Os dados ficam salvos no
+**navegador** de quem usa (localStorage), então não precisa de servidor nem banco de dados.
 
 ## Estrutura
 
 ```
-app.py            → API Flask (/api/produtos)
-produto.py        → classes Produto e ProdutoFisico
-requirements.txt
-public/           → index.html, style.css, script.js (servidos pela CDN da Vercel)
+public/        → o site (index.html, style.css, script.js)
+vercel.json    → diz à Vercel para publicar a pasta public/
+backend/       → versão em Python (produto.py, app.py com API Flask). Não é usada pelo site
 ```
 
-## Rodar localmente
+## Ver no seu computador
+
+Abra o `public/index.html` no navegador, ou rode um servidor local:
 
 ```bash
-pip install -r requirements.txt
-python app.py
+python -m http.server 8000 -d public
 ```
 
-Abra http://127.0.0.1:5000. Sem variáveis de ambiente, os dados ficam em `dados.json`.
+e acesse http://localhost:8000.
 
 ## Publicar na Vercel
 
 1. Suba o projeto para um repositório no GitHub.
 2. Na Vercel: **Add New → Project**, importe o repositório e clique em **Deploy**.
-3. No projeto, abra **Storage** (ou **Settings → Integrations**), adicione **Upstash for Redis**
-   e conecte ao projeto. A Vercel cria `KV_REST_API_URL` e `KV_REST_API_TOKEN` sozinha.
-4. Faça um **Redeploy** para as variáveis valerem.
 
-O `app.py` usa o Redis quando encontra essas variáveis (ou `UPSTASH_REDIS_REST_URL` /
-`UPSTASH_REDIS_REST_TOKEN`) e o arquivo `dados.json` quando não encontra.
+Não há variáveis de ambiente nem banco para configurar.
 
-Para testar o Redis na sua máquina, copie as duas variáveis do painel da Vercel e defina-as
-no terminal antes de rodar `python app.py`.
+## Como funcionam os dados
+
+- Na primeira visita, o site carrega 4 produtos de exemplo.
+- Tudo que a pessoa cadastra ou atualiza fica salvo só no navegador dela.
+  Em outro aparelho, ou depois de limpar os dados do navegador, a lista volta aos exemplos.
+- O link "Restaurar exemplos", no rodapé, volta a lista ao estado inicial.
+- Se o navegador bloquear o localStorage (alguns modos privados), o site avisa e funciona
+  só até a página ser fechada.
+
+## Pasta backend/
+
+Guarda `produto.py` (as classes Produto e ProdutoFisico) e uma API Flask
+(`pip install -r requirements.txt`, depois `python app.py`). Ela salva em `dados.json`
+ou em Redis (Upstash), mas o site atual não conversa com ela.
