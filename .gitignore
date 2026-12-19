@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+dados.json
+dados.tmp
+.env
+.env.local
+.vercel/
