@@ -562,18 +562,6 @@ button { cursor: pointer; }
   color: var(--muted);
 }
 .rodape .logo { font-size: 22px; }
-.link-botao {
-  margin-left: 12px;
-  padding: 0;
-  background: none;
-  border: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--green-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.link-botao:hover { color: var(--forest); }
 
 /* ---------- modal ---------- */
 .modal {
